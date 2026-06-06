@@ -27,7 +27,7 @@ AVATAR_USERS = [
 
 # Ники / иконные надписи для аватаров
 AVATAR_NICKNAMES = [
-    "kvoru", "exteption", "s1nxxs", "adiladbd", "eroxaxd", "scarecrow", "cipa", "otsukiwe",
+    "kvoru", "exteption", "s1nxxs", "adiladbd", "iwsyyrnwya", "scarecrow", "cipa", "otsukiwe",
     "☆★", "♛♛", "◆◇", "▲▼", "⚡⚡", "♥♥", "✦✦", "❄❄",
 ]
 
