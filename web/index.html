@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 Генератор Изображений — Галерея</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* ===== ГАЛЕРЕЯ РЕАЛЬНЫХ ИЗОБРАЖЕНИЙ ===== */
+        .real-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .real-card {
+            background: rgba(15,52,96,0.5);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid rgba(233,69,96,0.3);
+            transition: all .3s ease;
+            cursor: pointer;
+        }
+        .real-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: #e94560;
+            box-shadow: 0 15px 40px rgba(233,69,96,0.35);
+        }
+        .real-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+        }
+        .real-card .card-footer {
+            padding: 10px 14px;
+        }
+        .real-card .card-name {
+            color: #f39c12;
+            font-weight: 600;
+            font-size: .9em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .real-card .card-index {
+            color: #666;
+            font-size: .75em;
+        }
+
+        /* ===== СЧЁТЧИК ===== */
+        .count-badge {
+            display: inline-block;
+            background: rgba(233,69,96,.25);
+            border: 1px solid #e94560;
+            border-radius: 20px;
+            padding: 3px 12px;
+            font-size: .85em;
+            color: #e94560;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        /* ===== СТАТУС ЗАГРУЗКИ ===== */
+        .load-status {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+            font-size: 1.1em;
+        }
+        .load-status .spinner {
+            font-size: 2.5em;
+            display: block;
+            margin-bottom: 12px;
+            animation: spin 1.5s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ===== ЛАЙТБОКС ===== */
+        .lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.88);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        .lightbox.open { display: flex; }
+        .lightbox img {
+            max-width: 90vw;
+            max-height: 80vh;
+            border-radius: 8px;
+            border: 2px solid #e94560;
+        }
+        .lightbox-name {
+            margin-top: 14px;
+            color: #f39c12;
+            font-size: 1em;
+        }
+        .lightbox-close {
+            position: absolute;
+            top: 20px; right: 24px;
+            font-size: 2em;
+            color: #fff;
+            cursor: pointer;
+            background: none;
+            border: none;
+            line-height: 1;
+        }
+        .lightbox-close:hover { color: #e94560; }
+
+        /* ===== ПУСТО ===== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #555;
+        }
+        .empty-state .big { font-size: 3em; display:block; margin-bottom:12px; }
+        .empty-state code {
+            background: rgba(0,0,0,.4);
+            color:#5FFF94;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size:.9em;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Шапка -->
+    <header class="header">
+        <h1>🎨 Генератор Изображений через PIL</h1>
+        <p class="subtitle">Практическая работа по алгоритмизации и программированию</p>
+        <div class="version">v2.0 • Python PIL/Pillow</div>
+    </header>
+
+    <!-- О проекте -->
+    <section class="description-section">
+        <h2>📚 О Проекте</h2>
+        <div class="description-grid">
+            <div class="description-item">
+                <span class="icon">🖼️</span>
+                <h3>ЧАСТЬ 1: Генерация</h3>
+                <p>Мемы с банком текстов, процедурные текстуры и рисованные смайлики/иконки через PIL</p>
+            </div>
+            <div class="description-item">
+                <span class="icon">👤</span>
+                <h3>ЧАСТЬ 2: Обработка</h3>
+                <p>Аватары с кастомными иконками (кот, смайлик, корона…) и цветовые фильтры попиксельно</p>
+            </div>
+            <div class="description-item">
+                <span class="icon">🌐</span>
+                <h3>ЧАСТЬ 3: Галерея</h3>
+                <p>HTML-галерея динамически отображает все сгенерированные файлы с лайтбоксом</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Табы -->
+    <nav class="tabs-nav">
+        <button class="tab-button active" data-tab="memes">
+            <span class="tab-icon">😂</span> Мемы <span class="count-badge" id="cnt-memes">0</span>
+        </button>
+        <button class="tab-button" data-tab="textures">
+            <span class="tab-icon">🎨</span> Текстуры <span class="count-badge" id="cnt-textures">0</span>
+        </button>
+        <button class="tab-button" data-tab="avatars">
+            <span class="tab-icon">👤</span> Аватары <span class="count-badge" id="cnt-avatars">0</span>
+        </button>
+        <button class="tab-button" data-tab="filters">
+            <span class="tab-icon">🎭</span> Фильтры <span class="count-badge" id="cnt-filtered">0</span>
+        </button>
+    </nav>
+
+    <!-- === МЕМЫ === -->
+    <section id="memes" class="tab-content active">
+        <div class="section-header">
+            <h2>😂 Мемы</h2>
+            <p class="section-description">Мемы с рандомными текстами из банка фраз и рисованными PIL-иконками</p>
+        </div>
+        <div id="gallery-memes" class="real-gallery">
+            <div class="load-status"><span class="spinner">⏳</span>Загружаю изображения…</div>
+        </div>
+        <div class="details-section">
+            <h3>🔍 Детали Реализации</h3>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <h4>Банк текстов</h4>
+                    <code>MEME_TEXTS_TOP / BOTTOM — 20+ фраз каждый</code>
+                    <p>Случайные пары текстов на каждый мем</p>
+                </div>
+                <div class="detail-item">
+                    <h4>PIL-иконки</h4>
+                    <code>draw_smiley / fire / skull / robot / diamond…</code>
+                    <p>12 иконок нарисованы через ImageDraw без внешних файлов</p>
+                </div>
+                <div class="detail-item">
+                    <h4>Обводка текста</h4>
+                    <code>draw.text(pos+offset) × all directions</code>
+                    <p>Обводка — многократный сдвинутый рендер текста</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- === ТЕКСТУРЫ === -->
+    <section id="textures" class="tab-content">
+        <div class="section-header">
+            <h2>🎨 Процедурные Текстуры</h2>
+            <p class="section-description">Созданы полностью программным путём — без готовых картинок</p>
+        </div>
+        <div id="gallery-textures" class="real-gallery">
+            <div class="load-status"><span class="spinner">⏳</span>Загружаю изображения…</div>
+        </div>
+        <div class="details-section">
+            <h3>🔍 Алгоритмы</h3>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <h4>Шахматная доска</h4>
+                    <code>(x//size + y//size) % 2</code>
+                    <p>Цвет пикселя по чётности суммы координат квадрата</p>
+                </div>
+                <div class="detail-item">
+                    <h4>Градиент</h4>
+                    <code>color = C1*(1-t) + C2*t</code>
+                    <p>Линейная интерполяция RGB по позиции пикселя</p>
+                </div>
+                <div class="detail-item">
+                    <h4>Dungeon Map</h4>
+                    <code>random rooms → L-corridors → enemies</code>
+                    <p>Процедурная генерация комнат и коридоров</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- === АВАТАРЫ === -->
+    <section id="avatars" class="tab-content">
+        <div class="section-header">
+            <h2>👤 Аватары</h2>
+            <p class="section-description">8 стилей × 8 пользователей + аватары с никами и рисованными иконками</p>
+        </div>
+        <div id="gallery-avatars" class="real-gallery">
+            <div class="load-status"><span class="spinner">⏳</span>Загружаю изображения…</div>
+        </div>
+        <div class="details-section">
+            <h3>🔍 Стили аватаров</h3>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <h4>PIL-иконки</h4>
+                    <code>cat / alien / pumpkin / crown / smiley…</code>
+                    <p>8 уникальных иконок нарисованы через ImageDraw</p>
+                </div>
+                <div class="detail-item">
+                    <h4>Контрастный цвет</h4>
+                    <code>Y = 0.299R + 0.587G + 0.114B</code>
+                    <p>Авто-выбор белого или чёрного текста</p>
+                </div>
+                <div class="detail-item">
+                    <h4>Пиксель-арт</h4>
+                    <code>10×10 → mirror → scale up</code>
+                    <p>Зеркальная сетка, масштабированная до полного размера</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- === ФИЛЬТРЫ === -->
+    <section id="filters" class="tab-content">
+        <div class="section-header">
+            <h2>🎭 Цветовые Фильтры</h2>
+            <p class="section-description">Попиксельная обработка — без PIL-фильтров, руками через циклы</p>
+        </div>
+        <div id="gallery-filtered" class="real-gallery">
+            <div class="load-status"><span class="spinner">⏳</span>Загружаю изображения…</div>
+        </div>
+        <div class="details-section">
+            <h3>🔍 Формулы</h3>
+            <div class="code-block">
+                <p><strong>for x in range(width):</strong></p>
+                <p>&nbsp;&nbsp;<strong>for y in range(height):</strong></p>
+                <p>&nbsp;&nbsp;&nbsp;&nbsp;r, g, b = pixels[x, y]</p>
+                <p>&nbsp;&nbsp;&nbsp;&nbsp;<strong># применяем формулу</strong></p>
+                <p>&nbsp;&nbsp;&nbsp;&nbsp;result_pixels[x, y] = (r', g', b')</p>
+            </div>
+            <div class="details-grid">
+                <div class="detail-item">
+                    <h4>Grayscale</h4>
+                    <code>gray = 0.299R + 0.587G + 0.114B</code>
+                    <p>Взвешенная яркость — учитывает чувствительность глаза</p>
+                </div>
+                <div class="detail-item">
+                    <h4>Sepia</h4>
+                    <code>R'=gray+110 · G'=gray+65 · B'=gray+20</code>
+                    <p>Тёплый коричневый тон старой фотографии</p>
+                </div>
+                <div class="detail-item">
+                    <h4>Posterize</h4>
+                    <code>val = (val // step) * step</code>
+                    <p>Квантование каналов — резкие переходы цвета</p>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Футер -->
+<footer class="footer">
+    <div class="footer-content">
+        <div class="footer-section">
+            <h4>🔧 Технологии</h4>
+            <ul>
+                <li>Python 3</li>
+                <li>PIL / Pillow</li>
+                <li>HTML + CSS + JS</li>
+            </ul>
+        </div>
+        <div class="footer-section">
+            <h4>📞 Данные</h4>
+            <p>Практическая работа · 06.06.2026</p>
+            <p>Генератор изображений через PIL</p>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>© Генератор Изображений · <span id="total-count">0</span> изображений сгенерировано</p>
+    </div>
+</footer>
+
+<!-- Лайтбокс -->
+<div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lb-close">✕</button>
+    <img src="" id="lb-img" alt="">
+    <p class="lightbox-name" id="lb-name"></p>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
